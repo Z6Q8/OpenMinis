@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-ios:
     # Xcode 26.2 / iOS 26.2 SDK required by this repository.
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 360
 
     steps:
