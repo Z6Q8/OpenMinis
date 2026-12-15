@@ -2,68 +2,68 @@
 # Select a personal/free account in Codemagic; this file does not enable billing.
 # No automatic triggers, signing credentials, or publishing are configured.
 workflows:
-  minis-ios-unsigned:
-    name: Minis iOS unsigned (M2)
-    instance_type: mac_mini_m2
-    max_build_duration: 120
-    environment:
-      xcode: 26.2
-      vars:
-        HOMEBREW_NO_AUTO_UPDATE: "1"
-        GOTOOLCHAIN: auto
-    scripts:
-      - name: Verify host and initialize submodules
-        script: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          xcodebuild -version
-          git submodule sync --recursive
-          git submodule update --init --recursive
-          mkdir -p build-ci/logs
-      - name: Install native build tools (binary packages only)
-        script: |
-          set -euo pipefail
-          brew install --force-bottle ninja llvm lld libarchive pkg-config meson go 2>&1 | tee build-ci/logs/tools.log
-          go version
-      - name: Verify ARM64 Linux VDSO toolchain
-        script: |
-          set -euo pipefail
-          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
-          clang --version
-          ld.lld --version
-          clang -target aarch64-linux-gnu -fuse-ld=lld -nostdlib -shared -fPIC -ffreestanding \
-            -Wl,-T,deps/ish/vdso/arm64/vdso.lds -Wl,--hash-style,sysv \
-            deps/ish/vdso/arm64/vdso.S deps/ish/vdso/arm64/vdso.c \
-            -o build-ci/vdso-preflight.so
-          file build-ci/vdso-preflight.so
-      - name: Prepare Xcode components and customization
-        script: |
-          set -euo pipefail
-          xcodebuild -downloadComponent MetalToolchain
-          if [ ! -f src/ios/Configs/ProviderCustomization.xcconfig ]; then
-            cp src/ios/Configs/ProviderCustomization.xcconfig.example src/ios/Configs/ProviderCustomization.xcconfig
-          fi
-      - name: Build iOS native dependencies
-        script: |
-          set -euo pipefail
-          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
-          for dep in build_lame build_ffmpeg build_ish prepare_alpine_rootfs build_rclone_ios; do
-            bash "deps/$dep.sh" 2>&1 | tee "build-ci/logs/$dep.log"
-          done
-      - name: Build Minis device app (unsigned)
-        script: |
-          set -euo pipefail
-          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
-          xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
-            -configuration Debug -destination 'generic/platform=iOS' \
-            -derivedDataPath "$CM_BUILD_DIR/build-ci/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-ci/logs/xcodebuild.log
-      - name: Package app bundle
-        script: |
-          set -euo pipefail
-          APP="build-ci/DerivedData/Build/Products/Debug-iphoneos/Minis.app"
-          test -d "$APP"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" build-ci/Minis-iOS-unsigned.zip
-    artifacts:
-      - build-ci/Minis-iOS-unsigned.zip
-      - build-ci/logs/*.log
+  minis-ios-unsigned:
+    name: Minis iOS unsigned (M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 26.2
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        GOTOOLCHAIN: auto
+    scripts:
+      - name: Verify host and initialize submodules
+        script: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          mkdir -p build-ci/logs
+      - name: Install native build tools (binary packages only)
+        script: |
+          set -euo pipefail
+          brew install --force-bottle ninja llvm lld libarchive pkg-config meson go 2>&1 | tee build-ci/logs/tools.log
+          go version
+      - name: Verify ARM64 Linux VDSO toolchain
+        script: |
+          set -euo pipefail
+          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
+          clang --version
+          ld.lld --version
+          clang -target aarch64-linux-gnu -fuse-ld=lld -nostdlib -shared -fPIC -ffreestanding \
+            -Wl,-T,deps/ish/vdso/arm64/vdso.lds -Wl,--hash-style,sysv \
+            deps/ish/vdso/arm64/vdso.S deps/ish/vdso/arm64/vdso.c \
+            -o build-ci/vdso-preflight.so
+          file build-ci/vdso-preflight.so
+      - name: Prepare Xcode components and customization
+        script: |
+          set -euo pipefail
+          xcodebuild -downloadComponent MetalToolchain
+          if [ ! -f src/ios/Configs/ProviderCustomization.xcconfig ]; then
+            cp src/ios/Configs/ProviderCustomization.xcconfig.example src/ios/Configs/ProviderCustomization.xcconfig
+          fi
+      - name: Build iOS native dependencies
+        script: |
+          set -euo pipefail
+          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
+          for dep in build_lame build_ffmpeg build_ish prepare_alpine_rootfs build_rclone_ios; do
+            bash "deps/$dep.sh" 2>&1 | tee "build-ci/logs/$dep.log"
+          done
+      - name: Build Minis device app (unsigned)
+        script: |
+          set -euo pipefail
+          export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$PATH"
+          xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/build-ci/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-ci/logs/xcodebuild.log
+      - name: Package app bundle
+          script: |
+          set -euo pipefail
+          APP="build-ci/DerivedData/Build/Products/Debug-iphoneos/Minis.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" build-ci/Minis-iOS-unsigned.zip
+    artifacts:
+      - build-ci/Minis-iOS-unsigned.zip
+      - build-ci/logs/*.log
