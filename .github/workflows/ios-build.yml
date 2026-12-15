@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-ios:
     # Xcode 26.2 / iOS 26.2 SDK required by this repository.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 360
 
     steps:
@@ -29,8 +29,18 @@ jobs:
           go-version: '1.25.x'
           cache-dependency-path: deps/rclone-mobile/go.sum
 
-      - name: Install native build tools
-        run: brew install ninja llvm libarchive pkg-config meson
+      - name: Install minimal Intel host tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          # LLVM is intentionally omitted: Intel Homebrew builds it from source.
+          # The iSH script treats LLVM as optional and warns if VDSO is unavailable.
+          brew install libarchive
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install meson
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          ninja --version
 
       - name: Install Metal Toolchain
         run: xcodebuild -downloadComponent MetalToolchain
@@ -52,14 +62,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xcodebuild \
-            -project src/ios/Minis.xcodeproj \
-            -scheme Minis \
-            -configuration Debug \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/MinisDerivedData" \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/MinisDerivedData" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
 
       - name: Package unsigned app bundle
         run: |
