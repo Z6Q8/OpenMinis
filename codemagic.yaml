@@ -59,7 +59,7 @@ workflows:
             -derivedDataPath "$CM_BUILD_DIR/build-ci/DerivedData" \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-ci/logs/xcodebuild.log
       - name: Package app bundle
-          script: |
+        script: |
           set -euo pipefail
           APP="build-ci/DerivedData/Build/Products/Debug-iphoneos/Minis.app"
           test -d "$APP"
