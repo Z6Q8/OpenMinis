@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-ios:
     # Xcode 26.2 / iOS 26.2 SDK required by this repository.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 360
 
     steps:
@@ -29,24 +29,8 @@ jobs:
           go-version: '1.25.x'
           cache-dependency-path: deps/rclone-mobile/go.sum
 
-      - name: Install minimal Intel host tools
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-        run: |
-          set -euo pipefail
-          # Use the Intel bottle of LLVM 17: it provides clang and ld.lld
-          # needed for iSH's ARM64 Linux VDSO without building LLVM from source.
-          brew install --force-bottle llvm@17
-          LLVM_BIN="$(brew --prefix llvm@17)/bin"
-          echo "$LLVM_BIN" >> "$GITHUB_PATH"
-          export PATH="$LLVM_BIN:$PATH"
-          clang --version
-          ld.lld --version
-          brew install libarchive
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install meson
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-          ninja --version
+      - name: Install native build tools
+        run: brew install ninja llvm libarchive pkg-config meson
 
       - name: Install Metal Toolchain
         run: xcodebuild -downloadComponent MetalToolchain
