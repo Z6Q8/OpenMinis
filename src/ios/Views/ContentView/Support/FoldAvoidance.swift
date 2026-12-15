@@ -49,10 +49,16 @@ struct FoldAvoidance: ViewModifier {
     }
 
     private static func shift(in proxy: GeometryProxy, maxShift: CGFloat) -> CGSize {
+        #if compiler(>=6.3)
         guard #available(iOS 27.1, *) else { return .zero }
         let own = CGRect(origin: .zero, size: proxy.size)
         let folds = proxy.reservedRegions(kind: .division).filter(\.isActive).map(\.frame)
         return clearance(of: own, from: folds, maxShift: maxShift)
+        #else
+        // Xcode 26.2 SDK predates GeometryProxy.reservedRegions.
+        _ = proxy
+        return .zero
+        #endif
     }
 
     // BEGIN clearance
