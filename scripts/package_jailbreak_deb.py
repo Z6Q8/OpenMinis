@@ -85,7 +85,7 @@ def add_tar_path(tf: tarfile.TarFile, source: Path, archive_name: str) -> None:
 
 def tar_gz(path: Path, entries: list[tuple[Path,str]]|None=None, raw: dict[str,tuple[bytes,int]]|None=None) -> None:
     with path.open('wb') as f:
-        with tarfile.open(fileobj=f,mode='w:gz',compresslevel=1,format=tarfile.PAX_FORMAT) as tf:
+        with tarfile.open(fileobj=f,mode='w:gz',compresslevel=1,format=tarfile.USTAR_FORMAT) as tf:
             for data,name in (raw or {}).items():
                 content,mode=name
                 ti=tarfile.TarInfo(data);ti.size=len(content);ti.mode=mode;ti.uid=0;ti.gid=0;ti.uname='root';ti.gname='wheel';ti.mtime=int(time.time())
