@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create rootless and rootful jailbreak .deb packages from an iOS .app.
+"""Create rootless, rootful and RootHide jailbreak .deb packages from an iOS .app.
 
 The default path ad-hoc signs every nested Mach-O bundle with the target's
 own entitlements. --skip-signing is only intended for tiny local fixture tests.
@@ -56,10 +56,10 @@ def sign_app(app: Path, source: Path) -> None:
     run(['/usr/bin/codesign','--verify','--deep','--strict','--verbose=2',str(app)])
     print('adhoc_codesign=PASS')
 
-def control_text(info: dict, installed_kib: int) -> str:
+def control_text(info: dict, installed_kib: int, architecture: str) -> str:
     version=str(info.get('CFBundleShortVersionString','1.0'))+'-1'
     return (f'Package: com.openminis.app\nName: OpenMinis\nVersion: {version}\n'
-            'Architecture: iphoneos-arm64\nSection: Applications\nPriority: optional\n'
+            f'Architecture: {architecture}\nSection: Applications\nPriority: optional\n'
             'Maintainer: OpenMinis\nAuthor: OpenMinis\n'
             'Depends: firmware (>= 16.0)\n'
             f'Installed-Size: {installed_kib}\n'
@@ -128,7 +128,7 @@ def ar_members(path: Path) -> dict[str,bytes]:
             if size%2:f.read(1)
     return result
 
-def validate_deb(path: Path, expected_root: str, bundle_id: str) -> None:
+def validate_deb(path: Path, expected_root: str, bundle_id: str, architecture: str) -> None:
     members=ar_members(path)
     if list(members)!=['debian-binary','control.tar.gz','data.tar.gz']:raise RuntimeError(f'unexpected .deb members {list(members)}')
     if members['debian-binary']!=b'2.0\n':raise RuntimeError('invalid debian-binary version')
@@ -136,7 +136,7 @@ def validate_deb(path: Path, expected_root: str, bundle_id: str) -> None:
         control=t.extractfile('./control') or t.extractfile('control')
         if control is None:raise RuntimeError('control file missing from control.tar.gz')
         text=control.read().decode()
-        if f'Package: com.openminis.app\n' not in text or 'Architecture: iphoneos-arm64\n' not in text:raise RuntimeError('control metadata validation failed')
+        if f'Package: com.openminis.app\n' not in text or f'Architecture: {architecture}\n' not in text:raise RuntimeError('control metadata validation failed')
     with tarfile.open(fileobj=__import__('io').BytesIO(members['data.tar.gz']),mode='r:gz') as t:
         names=t.getnames()
         prefix=expected_root.rstrip('/')+'/Minis.app'
@@ -149,16 +149,17 @@ def validate_deb(path: Path, expected_root: str, bundle_id: str) -> None:
     print(f'deb_validation=PASS file={path.name} app_path={expected_root}/Minis.app bundle_id={bundle_id} bytes={path.stat().st_size}')
     print('ar_members=debian-binary,control.tar.gz,data.tar.gz; app Info.plist and executable present')
 
-def make_one(app: Path, out: Path, prefix: str, info: dict, installed: int, app_id: str) -> None:
+def make_one(app: Path, out: Path, prefix: str, info: dict, installed: int, app_id: str, architecture: str) -> None:
     app_dest=(prefix.rstrip('/')+'/Minis.app').lstrip('/')
-    postinst=(f'''#!/bin/sh\nset -e\nPATH="/var/jb/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"\nexport PATH\nAPP="/{app_dest}"\nif command -v uicache >/dev/null 2>&1; then\n  uicache -p "$APP" >/dev/null 2>&1 || true\nfi\nexit 0\n''').encode()
+    path_prefix='/usr/bin:/bin:/usr/sbin:/sbin' if architecture=='iphoneos-arm64e' else '/var/jb/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin'
+    postinst=(f'''#!/bin/sh\nset -e\nPATH="{path_prefix}:$PATH"\nexport PATH\nAPP="/{app_dest}"\nif command -v uicache >/dev/null 2>&1; then\n  uicache -p "$APP" >/dev/null 2>&1 || true\nfi\nexit 0\n''').encode()
     with tempfile.TemporaryDirectory(prefix='openminis-deb-') as tmp:
         tmp=Path(tmp);ct=tmp/'control.tar.gz';dt=tmp/'data.tar.gz'
-        raw={'./control':(control_text(info,installed).encode(),0o644),'./postinst':(postinst,0o755)}
+        raw={'./control':(control_text(info,installed,architecture).encode(),0o644),'./postinst':(postinst,0o755)}
         tar_gz(ct,raw=raw)
         tar_gz(dt,entries=[(app,app_dest)])
         write_deb(out,ct,dt)
-    validate_deb(out,prefix,app_id)
+    validate_deb(out,prefix,app_id,architecture)
     h=hashlib.sha256(out.read_bytes()).hexdigest()
     print(f'sha256={h}')
 
@@ -176,8 +177,9 @@ def main() -> None:
     if not a.skip_signing:sign_app(app,src)
     else:print('WARNING: fixture mode; package is intentionally not signed')
     installed=sum(p.stat().st_size for p in app.rglob('*') if p.is_file())//1024
-    make_one(app,out/'minis.deb','var/jb/Applications',info,installed,app_id)
-    make_one(app,out/'minis-rootful.deb','Applications',info,installed,app_id)
-    print(f'package_version={version}-1 min_ios=16.0 architecture=iphoneos-arm64 installed_size_kib={installed}')
+    make_one(app,out/'minis.deb','var/jb/Applications',info,installed,app_id,'iphoneos-arm64')
+    make_one(app,out/'minis-rootful.deb','Applications',info,installed,app_id,'iphoneos-arm64')
+    make_one(app,out/'minis-roothide.deb','Applications',info,installed,app_id,'iphoneos-arm64e')
+    print(f'package_version={version}-1 min_ios=16.0 rootless_arch=iphoneos-arm64 rootful_arch=iphoneos-arm64 roothide_arch=iphoneos-arm64e installed_size_kib={installed}')
 
 if __name__=='__main__':main()
