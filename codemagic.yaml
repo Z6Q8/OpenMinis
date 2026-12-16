@@ -1,9 +1,9 @@
-# Manual iOS app and rootless/rootful jailbreak Debian packages on Codemagic M2.
+# Manual iOS app plus rootless, rootful, and RootHide jailbreak packages on Codemagic M2.
 # The .deb payload is ad-hoc code-signed; no Apple distribution credentials are used.
 # No automatic triggers, billing changes, or publishing are configured.
 workflows:
   minis-ios-unsigned:
-    name: Minis iOS + jailbreak DEB (M2)
+    name: Minis iOS + jailbreak DEBs (M2)
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
@@ -73,4 +73,5 @@ workflows:
       - build-ci/Minis-iOS-unsigned.zip
       - build-ci/minis.deb
       - build-ci/minis-rootful.deb
+      - build-ci/minis-roothide.deb
       - build-ci/logs/*.log
