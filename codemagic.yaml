@@ -1,9 +1,9 @@
-# Manual, unsigned iOS build on Codemagic's Apple Silicon M2 machine.
-# Select a personal/free account in Codemagic; this file does not enable billing.
-# No automatic triggers, signing credentials, or publishing are configured.
+# Manual iOS app and rootless/rootful jailbreak Debian packages on Codemagic M2.
+# The .deb payload is ad-hoc code-signed; no Apple distribution credentials are used.
+# No automatic triggers, billing changes, or publishing are configured.
 workflows:
   minis-ios-unsigned:
-    name: Minis iOS unsigned (M2)
+    name: Minis iOS + jailbreak DEB (M2)
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
@@ -58,12 +58,19 @@ workflows:
             -configuration Debug -destination 'generic/platform=iOS' \
             -derivedDataPath "$CM_BUILD_DIR/build-ci/DerivedData" \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-ci/logs/xcodebuild.log
-      - name: Package app bundle
+      - name: Package app and jailbreak Debian packages
         script: |
           set -euo pipefail
           APP="build-ci/DerivedData/Build/Products/Debug-iphoneos/Minis.app"
           test -d "$APP"
           ditto -c -k --sequesterRsrc --keepParent "$APP" build-ci/Minis-iOS-unsigned.zip
+          python3 scripts/package_jailbreak_deb.py \
+            --app "$APP" \
+            --source-root src/ios \
+            --output-dir build-ci \
+            2>&1 | tee build-ci/logs/package-jailbreak-deb.log
     artifacts:
       - build-ci/Minis-iOS-unsigned.zip
+      - build-ci/minis.deb
+      - build-ci/minis-rootful.deb
       - build-ci/logs/*.log
