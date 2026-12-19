@@ -323,10 +323,87 @@ extension AIChatViewModel {
         return await resolvePathForDirectRead(pathOrURL)
     }
 
-    /// Resolve a Linux path (e.g. /tmp/test.py) to the host URL under data/.
-    /// Returns nil for invalid paths.
+    /// Absolute prefixes served from the real device filesystem instead of the
+    /// Alpine rootfs image.
+    ///
+    /// Only prefixes that do NOT exist inside `data/` belong here: the guest
+    /// rootfs has its own /etc, /usr/lib, /bin, /lib and /tmp, and routing
+    /// those to the device would break the sandbox shell. Verified on device:
+    /// data/etc and data/usr exist, data/var/mobile, data/var/jb,
+    /// data/var/containers, data/private, data/Applications and data/Library
+    /// do not.
+    ///
+    /// On by default; set MinisDirectHostFS=false to disable, or override the
+    /// list with MinisDirectHostFSPrefixes (comma separated).
+    static let directHostPrefixes: [String] = {
+        let d = UserDefaults.standard
+        if d.object(forKey: "MinisDirectHostFS") != nil,
+           d.bool(forKey: "MinisDirectHostFS") == false {
+            return []
+        }
+        let raw = d.string(forKey: "MinisDirectHostFSPrefixes")
+            ?? "/var/mobile,/var/jb,/var/containers,/private/var,/private/etc,/private/Applications,/private/Library,/Applications,/Library"
+        return raw.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.count > 1 && $0.hasPrefix("/") }
+    }()
+
+    /// RootHide resolves one path under both /var/... and /rootfs/private/var/...
+    /// Accept either spelling when matching a prefix.
+    static func hostPathSpellings(_ path: String) -> [String] {
+        var out = [path]
+        if path.hasPrefix("/rootfs/private/") {
+            out.append("/" + path.dropFirst("/rootfs/private/".count))
+        }
+        if path.hasPrefix("/rootfs/") {
+            out.append("/" + path.dropFirst("/rootfs/".count))
+        }
+        if path.hasPrefix("/private/") {
+            out.append(String(path.dropFirst("/private".count)))
+        }
+        return out
+    }
+
+    /// True when `linuxPath` matches one of the configured real-host prefixes.
+    static func matchesDirectHostPrefix(_ linuxPath: String) -> Bool {
+        for prefix in directHostPrefixes {
+            for s in hostPathSpellings(linuxPath) where s == prefix || s.hasPrefix(prefix + "/") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// The real filesystem URL for this path, or nil when it should stay in
+    /// the rootfs image. The candidate must exist for a directory/regular
+    /// read; a not-yet-created file is still allowed when its parent exists,
+    /// which is what `file_write` needs.
+    func directHostURL(_ linuxPath: String) -> URL? {
+        guard Self.matchesDirectHostPrefix(linuxPath) else { return nil }
+        let fm = FileManager.default
+        let candidates = Self.hostPathSpellings(linuxPath)
+        for s in candidates where fm.fileExists(atPath: s) {
+            return URL(fileURLWithPath: s)
+        }
+        // Not there yet: accept it if the parent directory exists, so writes
+        // (and reads of a path created moments ago) still resolve.
+        for s in candidates {
+            let parent = (s as NSString).deletingLastPathComponent
+            if !parent.isEmpty, fm.fileExists(atPath: parent) {
+                return URL(fileURLWithPath: s)
+            }
+        }
+        return nil
+    }
+
+    /// Resolve a Linux path (e.g. /tmp/test.py) to the host URL.
+    /// Real-host prefixes stay on the device filesystem; everything else keeps
+    /// the historical behaviour of living under data/.
     func resolveHostPath(_ linuxPath: String) -> URL? {
         guard linuxPath.hasPrefix("/"), !linuxPath.contains("..") else { return nil }
+        if let real = directHostURL(linuxPath) {
+            return real
+        }
         // Strip leading / — fix_path() convention from iSH
         let relative = String(linuxPath.dropFirst())
         if relative.isEmpty {
@@ -420,6 +497,9 @@ extension AIChatViewModel {
     /// into the guest, not stored in fakefs, so they get no parent rows (as in
     /// the shell snapshot path); their file row is unchanged.
     func registerWrittenFileInMetaDB(_ linuxPath: String) {
+        // Real-host paths are not fakefs guests: an inode row for them would
+        // be a ghost pointing at nothing the guest can open.
+        if Self.matchesDirectHostPrefix(linuxPath) { return }
         if !linuxPath.hasPrefix(Self.minisMountsLinuxDir + "/") {
             ensureParentDirsInMetaDB(for: linuxPath)
         }
