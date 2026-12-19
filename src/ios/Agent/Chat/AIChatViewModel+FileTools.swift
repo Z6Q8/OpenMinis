@@ -328,13 +328,10 @@ extension AIChatViewModel {
     ///
     /// Only prefixes that do NOT exist inside `data/` belong here: the guest
     /// rootfs has its own /etc, /usr/lib, /bin, /lib and /tmp, and routing
-    /// those to the device would break the sandbox shell. Verified on device:
-    /// data/etc and data/usr exist, data/var/mobile, data/var/jb,
-    /// data/var/containers, data/private, data/Applications and data/Library
-    /// do not.
+    /// those to the device would break the sandbox shell.
     ///
-    /// On by default; set MinisDirectHostFS=false to disable, or override the
-    /// list with MinisDirectHostFSPrefixes (comma separated).
+    /// On by default; set MinisDirectHostFS=false to disable, or override with
+    /// MinisDirectHostFSPrefixes (comma separated).
     static let directHostPrefixes: [String] = {
         let d = UserDefaults.standard
         if d.object(forKey: "MinisDirectHostFS") != nil,
@@ -348,8 +345,10 @@ extension AIChatViewModel {
             .filter { $0.count > 1 && $0.hasPrefix("/") }
     }()
 
-    /// RootHide resolves one path under both /var/... and /rootfs/private/var/...
-    /// Accept either spelling when matching a prefix.
+    /// Paths that RootHide may have remapped. The process is installed inside
+    /// `/var/containers/Bundle/Application/.jbroot-<hash>/`, and the kernel
+    /// rewrites `/var/...` for it, so the same file can be reachable under any
+    /// of these spellings. Resolve by trying them in order.
     static func hostPathSpellings(_ path: String) -> [String] {
         var out = [path]
         if path.hasPrefix("/rootfs/private/") {
@@ -361,8 +360,29 @@ extension AIChatViewModel {
         if path.hasPrefix("/private/") {
             out.append(String(path.dropFirst("/private".count)))
         }
+        // RootHide jbroot remap: /var/mobile/x -> …/.jbroot-<hash>/var/mobile/x
+        if let jb = jbrootPrefix {
+            for base in out where !base.hasPrefix(jb) {
+                out.append(jb + base)
+            }
+        }
         return out
     }
+
+    /// `/var/containers/Bundle/Application/.jbroot-<hash>` (no trailing slash),
+    /// discovered once. Empty when this is not a RootHide install.
+    static let jbrootPrefix: String = {
+        let parent = "/var/containers/Bundle/Application"
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: parent) else { return "" }
+        for n in names where n.hasPrefix(".jbroot-") {
+            let full = parent + "/" + n
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: full, isDirectory: &isDir), isDir.boolValue {
+                return full
+            }
+        }
+        return ""
+    }()
 
     /// True when `linuxPath` matches one of the configured real-host prefixes.
     static func matchesDirectHostPrefix(_ linuxPath: String) -> Bool {
@@ -374,35 +394,43 @@ extension AIChatViewModel {
         return false
     }
 
-    /// The real filesystem URL for this path, or nil when it should stay in
-    /// the rootfs image. The candidate must exist for a directory/regular
-    /// read; a not-yet-created file is still allowed when its parent exists,
-    /// which is what `file_write` needs.
-    func directHostURL(_ linuxPath: String) -> URL? {
-        guard Self.matchesDirectHostPrefix(linuxPath) else { return nil }
-        let fm = FileManager.default
-        let candidates = Self.hostPathSpellings(linuxPath)
-        for s in candidates where fm.fileExists(atPath: s) {
-            return URL(fileURLWithPath: s)
-        }
-        // Not there yet: accept it if the parent directory exists, so writes
-        // (and reads of a path created moments ago) still resolve.
-        for s in candidates {
-            let parent = (s as NSString).deletingLastPathComponent
-            if !parent.isEmpty, fm.fileExists(atPath: parent) {
-                return URL(fileURLWithPath: s)
+    /// Append one diagnostic line to <Documents>/resolve-trace.log so the
+    /// caller can read the resolver's decision off the device. Capped so it
+    /// cannot grow without bound.
+    static func trace(_ message: String) {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        else { return }
+        let url = docs.appendingPathComponent("resolve-trace.log")
+        let line = message + "\n"
+        guard let data = line.data(using: .utf8) else { return }
+        if let h = try? FileHandle(forWritingTo: url) {
+            defer { try? h.close() }
+            let size = (try? h.seekToEnd()) ?? 0
+            if size > 200_000 {
+                try? h.truncate(atOffset: 0)
+                try? h.write(contentsOf: Data("--- truncated ---\n".utf8))
             }
+            try? h.write(contentsOf: data)
+        } else {
+            try? data.write(to: url)
         }
-        return nil
     }
 
     /// Resolve a Linux path (e.g. /tmp/test.py) to the host URL.
-    /// Real-host prefixes stay on the device filesystem; everything else keeps
+    /// Real-host prefixes address the device filesystem; everything else keeps
     /// the historical behaviour of living under data/.
     func resolveHostPath(_ linuxPath: String) -> URL? {
         guard linuxPath.hasPrefix("/"), !linuxPath.contains("..") else { return nil }
-        if let real = directHostURL(linuxPath) {
-            return real
+        if Self.matchesDirectHostPrefix(linuxPath) {
+            let spellings = Self.hostPathSpellings(linuxPath)
+            for s in spellings where FileManager.default.fileExists(atPath: s) {
+                Self.trace("DIRECT ok \(linuxPath) -> \(s) (jbroot=\(Self.jbrootPrefix.isEmpty ? "none" : "yes"))")
+                return URL(fileURLWithPath: s)
+            }
+            // Nothing exists yet — keep the literal spelling so write and the
+            // "No such file" error both talk about the path the caller asked for.
+            Self.trace("DIRECT miss \(linuxPath) tried=\(spellings.joined(separator: " | ")) jbroot=\(Self.jbrootPrefix.isEmpty ? "none" : "yes")")
+            return URL(fileURLWithPath: linuxPath)
         }
         // Strip leading / — fix_path() convention from iSH
         let relative = String(linuxPath.dropFirst())
