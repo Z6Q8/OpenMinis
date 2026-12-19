@@ -345,32 +345,12 @@ extension AIChatViewModel {
             .filter { $0.count > 1 && $0.hasPrefix("/") }
     }()
 
-    /// Paths that RootHide may have remapped. The process is installed inside
-    /// `/var/containers/Bundle/Application/.jbroot-<hash>/`, and the kernel
-    /// rewrites `/var/...` for it, so the same file can be reachable under any
-    /// of these spellings. Resolve by trying them in order.
-    static func hostPathSpellings(_ path: String) -> [String] {
-        var out = [path]
-        if path.hasPrefix("/rootfs/private/") {
-            out.append("/" + path.dropFirst("/rootfs/private/".count))
-        }
-        if path.hasPrefix("/rootfs/") {
-            out.append("/" + path.dropFirst("/rootfs/".count))
-        }
-        if path.hasPrefix("/private/") {
-            out.append(String(path.dropFirst("/private".count)))
-        }
-        // RootHide jbroot remap: /var/mobile/x -> …/.jbroot-<hash>/var/mobile/x
-        if let jb = jbrootPrefix {
-            for base in out where !base.hasPrefix(jb) {
-                out.append(jb + base)
-            }
-        }
-        return out
-    }
-
-    /// `/var/containers/Bundle/Application/.jbroot-<hash>` (no trailing slash),
-    /// discovered once. Empty when this is not a RootHide install.
+    /// `/var/containers/Bundle/Application/.jbroot-<hash>` with no trailing
+    /// slash, discovered once. Empty string when this is not a RootHide build.
+    ///
+    /// The process is installed inside that directory and the kernel remaps its
+    /// /var view, so the same file is reachable under both
+    /// `/var/mobile/x` and `<jbroot>/var/mobile/x`. Resolving means trying both.
     static let jbrootPrefix: String = {
         let parent = "/var/containers/Bundle/Application"
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: parent) else { return "" }
@@ -384,6 +364,27 @@ extension AIChatViewModel {
         return ""
     }()
 
+    /// Every spelling under which `path` may be reachable here.
+    static func hostPathSpellings(_ path: String) -> [String] {
+        var out = [path]
+        if path.hasPrefix("/rootfs/private/") {
+            out.append("/" + path.dropFirst("/rootfs/private/".count))
+        }
+        if path.hasPrefix("/rootfs/") {
+            out.append("/" + path.dropFirst("/rootfs/".count))
+        }
+        if path.hasPrefix("/private/") {
+            out.append(String(path.dropFirst("/private".count)))
+        }
+        let jb = jbrootPrefix
+        if !jb.isEmpty {
+            for base in out where !base.hasPrefix(jb) {
+                out.append(jb + base)
+            }
+        }
+        return out
+    }
+
     /// True when `linuxPath` matches one of the configured real-host prefixes.
     static func matchesDirectHostPrefix(_ linuxPath: String) -> Bool {
         for prefix in directHostPrefixes {
@@ -395,14 +396,13 @@ extension AIChatViewModel {
     }
 
     /// Append one diagnostic line to <Documents>/resolve-trace.log so the
-    /// caller can read the resolver's decision off the device. Capped so it
-    /// cannot grow without bound.
+    /// caller can read the resolver's decision off the device. Truncates once
+    /// it grows past 200 KB.
     static func trace(_ message: String) {
         guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         else { return }
         let url = docs.appendingPathComponent("resolve-trace.log")
-        let line = message + "\n"
-        guard let data = line.data(using: .utf8) else { return }
+        guard let data = (message + "\n").data(using: .utf8) else { return }
         if let h = try? FileHandle(forWritingTo: url) {
             defer { try? h.close() }
             let size = (try? h.seekToEnd()) ?? 0
@@ -424,12 +424,12 @@ extension AIChatViewModel {
         if Self.matchesDirectHostPrefix(linuxPath) {
             let spellings = Self.hostPathSpellings(linuxPath)
             for s in spellings where FileManager.default.fileExists(atPath: s) {
-                Self.trace("DIRECT ok \(linuxPath) -> \(s) (jbroot=\(Self.jbrootPrefix.isEmpty ? "none" : "yes"))")
+                Self.trace("DIRECT ok \(linuxPath) -> \(s) jbroot=\(Self.jbrootPrefix.isEmpty ? "none" : "yes")")
                 return URL(fileURLWithPath: s)
             }
-            // Nothing exists yet — keep the literal spelling so write and the
-            // "No such file" error both talk about the path the caller asked for.
             Self.trace("DIRECT miss \(linuxPath) tried=\(spellings.joined(separator: " | ")) jbroot=\(Self.jbrootPrefix.isEmpty ? "none" : "yes")")
+            // Nothing exists yet — keep the literal spelling so that a write
+            // (or the "No such file" error) talks about the path asked for.
             return URL(fileURLWithPath: linuxPath)
         }
         // Strip leading / — fix_path() convention from iSH
@@ -525,8 +525,8 @@ extension AIChatViewModel {
     /// into the guest, not stored in fakefs, so they get no parent rows (as in
     /// the shell snapshot path); their file row is unchanged.
     func registerWrittenFileInMetaDB(_ linuxPath: String) {
-        // Real-host paths are not fakefs guests: an inode row for them would
-        // be a ghost pointing at nothing the guest can open.
+        // Real-host paths are not fakefs guests: an inode row for them would be
+        // a ghost pointing at nothing the guest can open.
         if Self.matchesDirectHostPrefix(linuxPath) { return }
         if !linuxPath.hasPrefix(Self.minisMountsLinuxDir + "/") {
             ensureParentDirsInMetaDB(for: linuxPath)
