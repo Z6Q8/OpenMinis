@@ -244,7 +244,7 @@ struct RootfsManagementView: View {
 
 /// A Roots-style capability row backed by a host-side file-presence check.
 private struct RootsCapability: Identifiable {
-    let name: String
+    let name: String.LocalizationValue
     let relativePath: String
     var id: String { relativePath }
 }
