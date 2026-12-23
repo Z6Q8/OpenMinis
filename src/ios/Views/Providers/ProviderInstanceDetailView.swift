@@ -1,5 +1,78 @@
 import SwiftUI
 
+/// Selectable User-Agent identities for custom provider relays. These change
+/// only the HTTP User-Agent string; they do not grant provider authentication.
+private enum ProviderUserAgentPreset: String, CaseIterable, Identifiable, Hashable {
+    case minisDefault
+    case codexCLI
+    case codexDesktop
+    case openCode1
+    case openCode2
+    case claudeCode
+    case deepSeekHarness
+    case zCode
+    case pi
+    case omp
+    case cursor
+    case cline
+    case rooCode
+    case kiloCode
+    case trae
+    case custom
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .minisDefault: return "Minis Default"
+        case .codexCLI: return "Codex CLI"
+        case .codexDesktop: return "Codex Desktop / TUI / VS Code"
+        case .openCode1: return "OpenCode (1.x)"
+        case .openCode2: return "OpenCode (2.x)"
+        case .claudeCode: return "Claude Code"
+        case .deepSeekHarness: return "DeepSeek Harness"
+        case .zCode: return "ZCode"
+        case .pi: return "pi"
+        case .omp: return "omp"
+        case .cursor: return "Cursor"
+        case .cline: return "Cline"
+        case .rooCode: return "Roo Code"
+        case .kiloCode: return "Kilo Code"
+        case .trae: return "Trae"
+        case .custom: return "Custom…"
+        }
+    }
+
+    /// Prefix-oriented presets mirror common relay allowlists. Select Custom…
+    /// when a relay requires a different exact version or a longer client UA.
+    var userAgent: String? {
+        switch self {
+        case .minisDefault, .custom: return nil
+        case .codexCLI: return "codex_cli_rs/0.177.4 (Mac OS 26.0; arm64) xterm-256color"
+        case .codexDesktop: return "codex_cli_rs/0.179.0"
+        case .openCode1: return "opencode/1.0.0"
+        case .openCode2: return "opencode/2.0.0"
+        case .claudeCode: return "claude-cli/2.1.321 (external, cli)"
+        case .deepSeekHarness: return "deepseek-harness/1.0.0"
+        case .zCode: return "zcode/1.0.0"
+        case .pi: return "pi/1.0.0"
+        case .omp: return "omp/1.0.0"
+        case .cursor: return "cursor/1.0.0"
+        case .cline: return "cline/1.0.0"
+        case .rooCode: return "roo-code/1.0.0"
+        case .kiloCode: return "kilo-code/1.0.0"
+        case .trae: return "trae/1.0.0"
+        }
+    }
+
+    static func matching(_ userAgent: String?) -> Self {
+        guard let userAgent = userAgent?.trimmingCharacters(in: .whitespacesAndNewlines), !userAgent.isEmpty else {
+            return .minisDefault
+        }
+        return allCases.first { $0 != .custom && $0.userAgent == userAgent } ?? .custom
+    }
+}
+
 /// Detail view for a single ProviderInstance.
 /// Allows editing label, managing credential, viewing/hiding models, and deleting.
 struct ProviderInstanceDetailView: View {
@@ -27,6 +100,7 @@ struct ProviderInstanceDetailView: View {
     @State private var oauthRefreshTrigger = false
     @State private var editingCustomBaseURL = ""
     @State private var editingCustomUserAgent = ""
+    @State private var isEditingCustomUserAgent = false
     // [T-sse-idle-timeout] Response idle timeout row (OpenAI-compatible only).
     @State private var responseIdleSeconds = ResponseIdleTimeoutSetting.defaultSeconds
     @State private var responseIdleIsCustom = false
@@ -710,18 +784,63 @@ struct ProviderInstanceDetailView: View {
 
     private func customUserAgentSection(_ instance: ProviderInstance) -> some View {
         Section {
-            SettingsFormField(AppLocalized("Default"), text: $editingCustomUserAgent,
-                              name: Text(AppLocalized("Custom User-Agent")))
-                .monospacedInput(editingCustomUserAgent)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .onAppear { editingCustomUserAgent = instance.customUserAgent ?? "" }
-                .onSubmit { saveCustomUserAgent(instance) }
-                .onDisappear { saveCustomUserAgent(instance) }
+            Picker(AppLocalized("Client identifier"), selection: Binding(
+                get: {
+                    isEditingCustomUserAgent
+                        ? .custom
+                        : ProviderUserAgentPreset.matching(editingCustomUserAgent)
+                },
+                set: { picked in
+                    switch picked {
+                    case .minisDefault:
+                        isEditingCustomUserAgent = false
+                        editingCustomUserAgent = ""
+                        saveCustomUserAgent(instance)
+                    case .custom:
+                        // Keep the current value as an editable starting point.
+                        isEditingCustomUserAgent = true
+                    default:
+                        isEditingCustomUserAgent = false
+                        editingCustomUserAgent = picked.userAgent ?? ""
+                        saveCustomUserAgent(instance)
+                    }
+                }
+            )) {
+                ForEach(ProviderUserAgentPreset.allCases) { preset in
+                    Text(AppLocalized(preset.title)).tag(preset)
+                }
+            }
+            .accessibilityIdentifier("provider-user-agent-picker")
+
+            if !isEditingCustomUserAgent,
+               let selectedUserAgent = ProviderUserAgentPreset.matching(editingCustomUserAgent).userAgent {
+                Text(selectedUserAgent)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("provider-user-agent-preview")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if isEditingCustomUserAgent {
+                SettingsFormField(AppLocalized("Enter complete User-Agent"), text: $editingCustomUserAgent,
+                                  name: Text(AppLocalized("User-Agent")))
+                    .monospacedInput(editingCustomUserAgent)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("provider-user-agent-custom-input")
+                    .onSubmit { saveCustomUserAgent(instance) }
+                    .onDisappear { saveCustomUserAgent(instance) }
+            }
         } header: {
             Text(AppLocalized("Custom User-Agent"))
         } footer: {
-            Text(AppLocalized("Override the User-Agent header sent to this endpoint. Leave empty to use the Minis default. Useful for relays that only accept specific clients (e.g. \"claude-cli/1.0\")."))
+            Text(AppLocalized("Minis Default sends the app's own User-Agent. Choose the client identity expected by your relay, or select Custom… and enter its complete User-Agent. A User-Agent identifies a client; it does not authenticate you."))
+        }
+        .onAppear {
+            let stored = instance.customUserAgent ?? ""
+            editingCustomUserAgent = stored
+            isEditingCustomUserAgent = ProviderUserAgentPreset.matching(stored) == .custom
         }
     }
 

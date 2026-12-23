@@ -501374,6 +501374,463 @@
         }
       }
     }
+,
+    "Client identifier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "客户端标识"
+          }
+        }
+      }
+    },
+    "Enter complete User-Agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入完整 User-Agent"
+          }
+        }
+      }
+    },
+    "User-Agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User-Agent"
+          }
+        }
+      }
+    },
+    "Minis Default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minis 默认"
+          }
+        }
+      }
+    },
+    "Minis Default sends the app's own User-Agent. Choose the client identity expected by your relay, or select Custom… and enter its complete User-Agent. A User-Agent identifies a client; it does not authenticate you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minis 默认会发送应用自己的 User-Agent。请选择中转站要求的客户端标识，或选择“自定义…”并输入完整 User-Agent。User-Agent 只用于标识客户端，不代表已通过服务商身份验证。"
+          }
+        }
+      }
+    }
+,
+    "Roots-style overview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roots 风格概览"
+          }
+        }
+      }
+    },
+    "Open read-only Roots dashboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Roots 只读概览"
+          }
+        }
+      }
+    },
+    "Live status only. Files are not opened here; install, DNS, AOJIT and reset controls stay disabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示状态。此处不会打开文件；安装、DNS、AOJIT 与重置操作均保持禁用。"
+          }
+        }
+      }
+    },
+    "Browse RootFS files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览 RootFS 文件"
+          }
+        }
+      }
+    },
+    "The existing file browser can modify files, so it is not opened from this read-only overview." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现有文件浏览器可修改文件，因此只读概览不会打开它。"
+          }
+        }
+      }
+    },
+    "Mirror checks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像检查"
+          }
+        }
+      }
+    },
+    "This dashboard does not contact mirrors or install packages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此概览不会连接镜像站或安装软件包。"
+          }
+        }
+      }
+    },
+    "Package probes are not run while AOJIT is disabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AOJIT 关闭时不会探测软件包状态。"
+          }
+        }
+      }
+    },
+    "This page reports AOJIT state only; it does not toggle optimization or install/restore packages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面仅报告 AOJIT 状态，不会切换优化，也不会安装或还原软件包。"
+          }
+        }
+      }
+    },
+    "Saved resolvers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的解析器"
+          }
+        }
+      }
+    },
+    "Currently in use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前正在使用"
+          }
+        }
+      }
+    },
+    "DNS settings are displayed only. This screen never changes resolv.conf or network settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 设置仅供查看。本页面不会更改 resolv.conf 或网络设置。"
+          }
+        }
+      }
+    },
+    "All environment-changing actions are intentionally disabled in this dashboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此概览中的所有环境变更操作均已禁用。"
+          }
+        }
+      }
+    },
+    "Read-only Roots-style view for the Minis Alpine Shell Container. Values are read from Minis' existing local RootFS and settings; this is not the Roots app and does not claim jailbreak-system status." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minis Alpine Shell 容器的 Roots 风格只读概览。数据来自 Minis 本地 RootFS 与设置；这不是 Roots 官方应用，也不代表越狱系统根目录。"
+          }
+        }
+      }
+    },
+    "Roots Overview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roots 概览"
+          }
+        }
+      }
+    }
+,
+    "Matched · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配构建 · %@"
+          }
+        }
+      }
+    },
+    "Compatible · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兼容系列 · %@"
+          }
+        }
+      }
+    },
+    "Different build · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本不匹配 · %@"
+          }
+        }
+      }
+    },
+    "No matching build" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无匹配构建"
+          }
+        }
+      }
+    }
+,
+    "Installed capabilities" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装能力"
+          }
+        }
+      }
+    },
+    "RootFS is not installed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RootFS 未安装。"
+          }
+        }
+      }
+    },
+    "Alpine APK" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine APK"
+          }
+        }
+      }
+    },
+    "Python 3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python 3"
+          }
+        }
+      }
+    },
+    "Node.js" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node.js"
+          }
+        }
+      }
+    },
+    "OpenSSH client" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenSSH 客户端"
+          }
+        }
+      }
+    },
+    "SQLite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite"
+          }
+        }
+      }
+    },
+    "Not found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到"
+          }
+        }
+      }
+    },
+    "Read-only file-presence snapshot; no package manager or process is started." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读文件存在性快照；不会启动包管理器或进程。"
+          }
+        }
+      }
+    }
+,
+    "RootFS integrity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RootFS 完整性"
+          }
+        }
+      }
+    },
+    "Data directory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据目录"
+          }
+        }
+      }
+    },
+    "Fakefs metadata" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fakefs 元数据"
+          }
+        }
+      }
+    },
+    "Present" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存在"
+          }
+        }
+      }
+    },
+    "Missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺失"
+          }
+        }
+      }
+    },
+    "Read-only structural check; it does not repair or rewrite files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读结构检查；不会修复或重写文件。"
+          }
+        }
+      }
+    }
+,
+    "Runtime ABI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时 ABI"
+          }
+        }
+      }
+    },
+    "AOT coverage: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AOT 覆盖：%@"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }
