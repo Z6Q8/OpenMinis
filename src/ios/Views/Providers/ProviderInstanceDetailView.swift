@@ -22,7 +22,7 @@ private enum ProviderUserAgentPreset: String, CaseIterable, Identifiable, Hashab
 
     var id: Self { self }
 
-    var title: String {
+    var title: String.LocalizationValue {
         switch self {
         case .minisDefault: return "Minis Default"
         case .codexCLI: return "Codex CLI"
